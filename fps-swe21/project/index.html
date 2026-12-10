@@ -1,1 +1,118 @@
-<!-- Core bee: implement the browser entry point. -->
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sci-Fi Training Arena</title>
+  <style>
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      background: #020617;
+      color: #dbeafe;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    #game {
+      position: fixed;
+      inset: 0;
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      cursor: crosshair;
+      background: #020617;
+    }
+
+    #hud {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    #status {
+      position: fixed;
+      inset: 0;
+      z-index: 3;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+      box-sizing: border-box;
+      text-align: center;
+      pointer-events: none;
+      background: radial-gradient(circle, rgba(8, 47, 73, 0.42), rgba(2, 6, 23, 0.86));
+    }
+
+    #status[hidden],
+    #error[hidden] {
+      display: none;
+    }
+
+    .instructions {
+      max-width: 34rem;
+      padding: 2rem;
+      border: 1px solid rgba(125, 211, 252, 0.48);
+      border-radius: 1rem;
+      background: rgba(8, 15, 30, 0.82);
+      box-shadow: 0 0 3rem rgba(14, 165, 233, 0.22);
+    }
+
+    .instructions h1 {
+      margin: 0 0 0.75rem;
+      color: #7dd3fc;
+      font-size: clamp(1.7rem, 5vw, 3rem);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .instructions p {
+      margin: 0.55rem 0;
+      line-height: 1.5;
+    }
+
+    #status-message {
+      color: #bae6fd;
+      font-weight: 700;
+    }
+
+    .keys {
+      color: #e0f2fe;
+      font-size: 0.95rem;
+    }
+
+    #error {
+      position: fixed;
+      right: 1rem;
+      bottom: 1rem;
+      left: 1rem;
+      z-index: 4;
+      padding: 0.85rem 1rem;
+      border: 1px solid rgba(248, 113, 113, 0.7);
+      border-radius: 0.5rem;
+      background: rgba(69, 10, 10, 0.92);
+      color: #fecaca;
+      text-align: center;
+      pointer-events: none;
+    }
+  </style>
+  <script type="module" src="./main.mjs"></script>
+</head>
+<body>
+  <canvas id="game" aria-label="Sci-fi training arena game view"></canvas>
+  <div id="hud" aria-live="polite"></div>
+  <div id="status">
+    <section class="instructions" aria-label="Game instructions">
+      <h1>Training Arena</h1>
+      <p id="status-message">Click to start.</p>
+      <p class="keys">WASD moves, the mouse looks, and left click emits an energy pulse.</p>
+      <p class="keys">Tag all three training drones while avoiding contact. Press R after a win or loss to restart.</p>
+      <p class="keys">If the simulation pauses, click the arena to resume.</p>
+    </section>
+  </div>
+  <div id="error" role="alert" hidden></div>
+</body>
+</html>
