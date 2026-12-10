@@ -1,0 +1,29 @@
+# Arena FPS contract
+
+One desktop-browser, first-person 3D game: enter a compact sci-fi training arena with three moving training drones, dodge them and tag them with an imaginary energy pulse. Use primitive geometry, no assets, no external requests, and no build step. Own the visual details of your assigned components. All exports below are named. The vendored three.js 0.187.0 entry is `./vendor/three.module.js`; pass the namespace to rendering helpers. Pure helpers must import under Node without DOM/WebGL. No module needs to import another worker's module except `main.mjs`, the composition root. Coordinates are Y up; positions and radii are in arena world units and time is seconds.
+
+## Core — index.html, main.mjs, player.mjs
+
+- `look({yaw,pitch}, dx, dy)` returns a new angle object. Subtract mouse deltas scaled by 0.002 from yaw/pitch; clamp pitch to ±(π/2 − 0.05). Angles are radians.
+- `move(player, {forward,strafe}, dt, blocked)` returns a new player object containing `{x,z,yaw,pitch}`. `forward` and `strafe` are signed values from −1 to 1; positive forward at yaw 0 is −Z; positive strafe at yaw 0 is +X. Normalize diagonal input (preserve analog inputs below unit length), use 5 units/sec and check collision separately on X then Z using `blocked(x,z,0.35)` so the player slides.
+- Boot the scene, camera (eye height 1.6, rotation order YXZ), lights and renderer; render at viewport size and update on resize. Use `requestAnimationFrame` and cap simulation delta at 0.05. Render the arena, update drone meshes from their positions and remove/hide tagged drones. Pause simulation when pointer lock is lost, clear input on blur/unlock, show how to resume via click, and don't fire on the click used to acquire pointer lock. Start via click (pointer lock); WASD moves; mouse looks; left click emits a pulse; R restarts after a win/loss. The HTML needs a full-window view and the static start/resume instructions. Use canvas pointer lock and handle lock errors with visible feedback.
+- Start/restart from `PLAYER_SPAWN`, yaw/pitch 0, `createBots(BOT_SPAWNS)`, and `createRound(bots.length)`. During locked, playing frames: step player, step drones, apply contact damage, and tick round cooldown. On pulse use camera origin and unit direction (plain `{x,y,z}` vectors), with `wallDistance(origin,direction)` as the limiting distance. Call `renderHud` every frame (or on every visible state change), and surface caught startup/WebGL errors on the page.
+
+## Arena — arena.mjs
+
+- Export `PLAYER_SPAWN = {x:0,z:7}`, and `BOT_SPAWNS` ordered as `[{x:-6,z:-5},{x:0,z:-7},{x:6,z:-5}]`.
+- Walkable interior is bounded by ±10 in X and Z; player/bots cannot cross the edges. Two axis-aligned covers occupy `x:[-4,-2], z:[-3,1]` and `x:[2,4], z:[-3,1]`. `blocked(x,z,radius=0)` detects whether a circle overlaps a cover or leaves the interior. Use nearest point to the box for radius checks; touching counts as blocked. Shapes and collision positions must match.
+- `wallDistance(origin,direction)` returns the nearest nonnegative ray parameter through the XZ footprint of a cover or out of the arena bounds (Infinity if neither). Use the supplied X/Z components as-is, not a normalized horizontal direction, so the parameter is comparable with a 3D ray hit. Walls and cover count as vertically unlimited for pulse occlusion; avoid division-by-zero errors for axis-parallel rays.
+- `buildArena(THREE, scene)` adds a floor, perimeter walls and cover matching the layout. Make cover and perimeter legible under simple lights and visually distinct from drones.
+
+## Drones — bots.mjs
+
+- `createBots(spawns)` returns new `{id,x,y,z,alive}` objects indexed from id 0, with y=1.35 and alive=true; takes an array of `{x,z}` spawn points.
+- `stepBots(bots,player,dt,blocked)` returns `{bots,damage}` without mutating inputs. Living drones move toward the player's XZ position at 2 units/sec and stop at distance 0.75; don't overshoot. Check X then Z separately with radius 0.55 to slide around collision. Tagged drones do not move or deal damage. After movement a drone within 1 unit deals 18 HP/sec, additive across drones. No movement at a coincident position; that drone still damages the player.
+- `buildBot(THREE)` returns an Object3D centered at the local origin so the core can position it. Its visible body should match the imaginary spherical target (radius 0.55); use stylized training drones, not humans.
+
+## Combat — combat.mjs, hud.mjs
+
+- `createRound(botCount)` returns `{health:100,shots:0,hits:0,remaining:botCount,cooldown:0,status:"playing"}` (status is `"won"` instead when `botCount === 0`). `tickRound(state,dt,damage)` returns state with cooldown reduced by dt (floored at zero), HP reduced by damage (floored at zero), status "lost" on reaching zero HP; terminal states stay unchanged.
+- `fire(state,origin,direction,bots,wallDistance=Infinity)` returns `{state,bots}` without mutating inputs, where direction is a unit 3D vector and bots have the drone objects above. Ignore fire in terminal states or during cooldown. A valid shot uses 0.25 sec cooldown, counts as a shot even on a miss, and tags only the closest intersected live sphere (radius 0.55) strictly before the supplied wall distance; the ray starts at origin and only travels forward. On hit mark that bot alive=false, increment hits, decrement remaining, and set status "won" after the final tag.
+- `renderHud(root,state)` mounts/updates health, shots/hits and drones remaining, a crosshair, and a clear win/loss message with restart instructions. Repeated calls must not duplicate markup; don't build trusted HTML from external input. Core passes a dedicated DOM node; keep the HUD noninteractive and do not add dependencies, global listeners, focus or overlay pointer capture. Scope styles to the HUD (inline or injected once).
